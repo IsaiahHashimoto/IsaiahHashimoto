@@ -16,7 +16,7 @@ query Profile($login:String!, $start:DateTime!, $end:DateTime!, $cursor:String) 
     }
     repositories(first:30, after:$cursor, ownerAffiliations:[OWNER], privacy:PUBLIC) {
       totalCount pageInfo { endCursor hasNextPage }
-      nodes { isFork languages(first:100) { pageInfo { hasNextPage } edges { size node { name } } } }
+      nodes { name isFork languages(first:100) { pageInfo { hasNextPage } edges { size node { name } } } }
     }
   }
 }
@@ -33,6 +33,26 @@ def request(variables):
         "User-Agent": "mac-profile-renderer"})
     with urllib.request.urlopen(req, timeout=45) as response:
         return json.load(response)
+
+
+def sensor_javascript():
+    """Count source bytes without the bundled p5 distributions and their examples."""
+    url = "https://api.github.com/repos/IsaiahHashimoto/nyuinteractivesensorcode/git/trees/main?recursive=1"
+    req = urllib.request.Request(url, headers={
+        "Authorization": "Bearer " + os.environ["GH_TOKEN"],
+        "User-Agent": "mac-profile-renderer"})
+    with urllib.request.urlopen(req, timeout=45) as response:
+        tree = json.load(response)
+    if tree["truncated"]:
+        raise ValueError("Incomplete sensor project file list")
+    bundled = {"earthseed-web/p5/p5.js", "earthseed-web/p5/p5.webserial.js"}
+    return sum(item["size"] for item in tree["tree"]
+               if item["type"] == "blob"
+               and item["path"].endswith((".js", ".jsx", ".mjs", ".cjs"))
+               and not item["path"].startswith("earthseed-web/libraries/")
+               and item["path"] not in bundled
+               and "/node_modules/" not in "/" + item["path"]
+               and not item["path"].endswith(".min.js"))
 
 
 def fetch(login, now, call=request):
@@ -60,7 +80,11 @@ def fetch(login, now, call=request):
             if repo["languages"]["pageInfo"]["hasNextPage"]:
                 raise ValueError("Repository has more than 100 languages. Refusing partial data.")
             for entry in repo["languages"]["edges"]:
-                languages[entry["node"]["name"]] += entry["size"]
+                language = entry["node"]["name"]
+                size = entry["size"]
+                if repo.get("name") == "nyuinteractivesensorcode" and language == "JavaScript":
+                    size = min(size, sensor_javascript())
+                languages[language] += size
         info = page["pageInfo"]
         if not info["hasNextPage"]:
             break
