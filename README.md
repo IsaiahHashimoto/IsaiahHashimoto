@@ -1,3 +1,3 @@
-[![Isaiah Hashimoto, Computer Science at Northwestern. 589 contributions across 105 active days. Language usage and technical stack.](https://raw.githubusercontent.com/IsaiahHashimoto/IsaiahHashimoto/bf225580d4a44f29b8dd671186a30565109eb6af/desktop.gif)](https://isaiahhashimoto.com/)
+[![Isaiah Hashimoto, Computer Science at Northwestern. 591 contributions across 105 active days. Language usage and technical stack.](https://raw.githubusercontent.com/IsaiahHashimoto/IsaiahHashimoto/main/desktop.gif?v=1f35cba397306e28)](https://isaiahhashimoto.com/)
 
 [Portfolio](https://isaiahhashimoto.com/) · [Projects](https://isaiahhashimoto.com/projects/) · [CV](https://isaiahhashimoto.com/cv/)
