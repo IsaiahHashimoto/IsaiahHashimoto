@@ -96,7 +96,12 @@ def paint(data):
     peak_day = day - ONE*(len(counts)-1-counts.index(peak))
     text(48,606,"Busiest day",bold=True)
     text(160,606,(f"{peak:,} contribution{'s' if peak!=1 else ''} on {peak_day:%b %d}" if peak else "No contributions"))
-    entries=sorted(data['languages'].items(),key=lambda pair:(-pair[1],pair[0]))
+    # Combine source bytes before ranking and rounding the six largest categories.
+    languages = data['languages'].copy()
+    combined = languages.pop('C', 0) + languages.pop('C++', 0)
+    if combined:
+        languages['C/C++'] = languages.get('C/C++', 0) + combined
+    entries=sorted(languages.items(),key=lambda pair:(-pair[1],pair[0]))
     size=sum(v for _,v in entries)
     if size<=0:
         raise ValueError("No language bytes")
