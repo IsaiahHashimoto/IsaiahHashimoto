@@ -1,0 +1,68 @@
+name: Refresh profile
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/profile.yml', 'render.py', 'github_data.py', 'background.png', 'README.template']
+permissions:
+  contents: read
+concurrency:
+  group: profile-refresh
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install renderer
+        run: python3 -m pip install -r requirements.txt
+      - name: Test offline
+        run: python3 -m unittest -v
+      - name: Fetch and render
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 render.py --out preview
+      - uses: actions/upload-artifact@v4
+        with:
+          name: profile-preview
+          path: |
+            preview/README.md
+            preview/desktop.gif
+          if-no-files-found: error
+          retention-days: 3
+  update:
+    needs: render
+    if: github.repository == 'IsaiahHashimoto/IsaiahHashimoto' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: profile-preview
+          path: preview
+      - name: Commit changed files only
+        run: |
+          set -euo pipefail
+          test -s preview/README.md
+          test -s preview/desktop.gif
+          cp preview/README.md preview/desktop.gif .
+          git add -- README.md desktop.gif
+          if git diff --cached --quiet; then
+            echo 'No profile changes.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh profile activity' -- README.md desktop.gif
+          git push origin HEAD:refs/heads/main
