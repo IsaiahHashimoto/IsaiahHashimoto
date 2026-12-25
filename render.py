@@ -114,6 +114,24 @@ def paint(data):
         text(x+27,y,name,width=130)
         text(x+232,y,f'{n/size:.1%}','r',True)
     image.paste('black', (0,0,*image.size), layer.resize(image.size, Image.Resampling.LANCZOS))
+    # Keep the black Macintosh frame visible on both light and dark canvases.
+    edge = '#939ba5'
+    frames = [(31,77,433,205), (500,54,251,253), (24,331,850,307),
+              (24,668,850,203), (24,901,850,456)]
+    for x,y,w,h in frames:
+        # Follow the existing three-pixel offset shadow at both corners.
+        right,bottom = x+w,y+h
+        draw.polygon([(x-3,y-3),(right+2,y-3),(right+2,y),
+                      (right+5,y),(right+5,bottom+5),(x,bottom+5),
+                      (x,bottom+2),(x-3,bottom+2)], outline=edge, width=2)
+        draw.rectangle((x-1,y-1,right,bottom),outline='black',width=2)
+
+    # Enclose the menu and desktop captions, including their side edges.
+    draw.rectangle((0,0,899,38),outline=edge,width=2)
+    draw.rectangle((2,2,897,36),outline='black',width=2)
+    for x,y,w,h in [(778,142,84,23),(802,252,36,23)]:
+        draw.rectangle((x-4,y-4,x+w+3,y+h+3),outline=edge,width=2)
+        draw.rectangle((x-2,y-2,x+w+1,y+h+1),outline='black',width=2)
     return image,grid
 
 
