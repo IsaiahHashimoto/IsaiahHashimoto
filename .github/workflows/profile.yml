@@ -29,7 +29,25 @@ jobs:
       - name: Fetch and render
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 render.py --out preview
+          PRIVATE_LANGUAGE_BYTES: ${{ secrets.PRIVATE_LANGUAGE_BYTES }}
+        run: |
+          python3 - <<'PY'
+          import datetime as dt
+          import json, os
+          from pathlib import Path
+          from github_data import fetch
+          from render import generate
+
+          profile = fetch('IsaiahHashimoto', dt.datetime.now(dt.timezone.utc))
+          # Only combined private language totals are supplied, never repository details.
+          extra = json.loads(os.environ['PRIVATE_LANGUAGE_BYTES'])
+          if not isinstance(extra, dict) or not extra or any(type(v) is not int or v < 0 for v in extra.values()):
+              raise ValueError('Invalid language summary')
+          sizes = profile['languages']
+          for language, count in extra.items():
+              sizes[language] = sizes.get(language, 0) + count
+          generate(profile, Path('preview'))
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: profile-preview
