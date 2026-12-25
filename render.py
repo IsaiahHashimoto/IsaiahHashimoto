@@ -128,15 +128,21 @@ def animate(image,grid,target):
     for i,col in enumerate([INK,BODY,HEAD,'black']+GREENS):
         patch.paste(col,(i*100,0,i*100+100,8))
     palette_source.paste(patch,(0,image.height))
-    palette=palette_source.quantize(colors=256)
+    palette=palette_source.quantize(colors=255)
     def indexed(pic):
         return pic.quantize(palette=palette,dither=Image.Dither.NONE)
     base=indexed(image)
+    # Reserve index 255 for the two desktop stipple colors only.
+    if base.getextrema()[1] == 255:
+        raise ValueError("Transparency index is in use")
+    colors = {(225,227,239), (150,153,170)}
+    mask = Image.frombytes('L', image.size, bytes(255 if p in colors else 0 for p in image.getdata()))
+    base.paste(255, (0,0,*image.size), mask)
     path=route(grid)
     with open(target,'wb') as out:
         for block in GifImagePlugin.getheader(base,info={'loop':0})[0]:
             out.write(block)
-        for block in GifImagePlugin.getdata(base,duration=1100,disposal=1):
+        for block in GifImagePlugin.getdata(base,duration=1100,disposal=1,transparency=255):
             out.write(block)
         for step in range(len(path)+8):
             recent=path[max(0,step-8):step+1]
